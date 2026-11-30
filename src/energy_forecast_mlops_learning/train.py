@@ -26,7 +26,7 @@ def train_model() -> dict[str, float]:
     X_train, y_train = prepare_features_and_target(train_data)
     X_test, y_test = prepare_features_and_target(test_data)
 
-    mlflow.set_experiment("energy-forecast-local")
+    mlflow.set_experiment("/Users/mohamedouhourane@gmail.com/energy-forecast-mlops-learning")
 
     with mlflow.start_run():
         model = LinearRegression()
