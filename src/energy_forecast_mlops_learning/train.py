@@ -1,4 +1,3 @@
-import json
 import mlflow
 import mlflow.sklearn
 from sklearn.linear_model import LinearRegression
