@@ -1,3 +1,4 @@
+import argparse
 import os
 
 import mlflow
@@ -16,7 +17,9 @@ from energy_forecast_mlops_learning.modeling import prepare_features_and_target
 REGISTERED_MODEL_NAME = "mlops_dev.energy_forecast.consumption_model"
 
 
-def train_model() -> dict[str, float]:
+def train_model(
+    register_model_in_uc: bool = False,
+) -> dict[str, float]:
     # 1. Générer et valider les données
     data = generate_energy_data(
         number_of_days=365,
@@ -34,30 +37,25 @@ def train_model() -> dict[str, float]:
     X_train, y_train = prepare_features_and_target(train_data)
     X_test, y_test = prepare_features_and_target(test_data)
 
-    # 4. Déterminer l'expérience MLflow
+    # 4. Déterminer le nom de l'expérience MLflow
     experiment_name = os.getenv(
         "MLFLOW_EXPERIMENT_NAME",
         "/Users/mohamedouhourane@gmail.com/energy-forecast-mlops-learning",
     )
 
-    # Par défaut, les tests locaux n'enregistrent pas dans Unity Catalog.
-    # Dans le Job Databricks, cette variable devra avoir la valeur "true".
-    register_model_in_uc = (
-        os.getenv("REGISTER_MODEL_IN_UC", "false").strip().lower() == "true"
-    )
-
     mlflow.set_experiment(experiment_name)
 
-    # Utiliser le registre Unity Catalog uniquement dans Databricks.
+    # Utiliser Unity Catalog seulement lorsque le paramètre vaut True.
     if register_model_in_uc:
         mlflow.set_registry_uri("databricks-uc")
 
-    # 5. Démarrer un run MLflow
+    # 5. Démarrer le run MLflow
     with mlflow.start_run():
+        # Entraîner le modèle
         model = LinearRegression()
         model.fit(X_train, y_train)
 
-        # Prédictions sur les données de test
+        # Prédire la consommation sur les données de test
         predictions = model.predict(X_test)
 
         # 6. Calculer les métriques
@@ -74,11 +72,12 @@ def train_model() -> dict[str, float]:
         mlflow.log_param("random_seed", 42)
         mlflow.log_param("train_ratio", 0.8)
         mlflow.log_param("number_of_features", X_train.shape[1])
+        mlflow.log_param("register_model_in_uc", register_model_in_uc)
 
-        # 8. Enregistrer les métriques
+        # 8. Enregistrer les métriques dans MLflow
         mlflow.log_metrics(metrics)
 
-        # 9. Créer un exemple d'entrée
+        # 9. Créer un exemple d'entrée du modèle
         input_example = X_test.head(5).copy()
         output_example = model.predict(input_example)
 
@@ -90,7 +89,7 @@ def train_model() -> dict[str, float]:
 
         # 11. Enregistrer le modèle
         if register_model_in_uc:
-            # Exécution Databricks :
+            # Dans le Job Databricks :
             # enregistre le modèle et crée une version dans Unity Catalog.
             model_info = mlflow.sklearn.log_model(
                 sk_model=model,
@@ -100,8 +99,8 @@ def train_model() -> dict[str, float]:
                 registered_model_name=REGISTERED_MODEL_NAME,
             )
         else:
-            # Exécution locale et pytest :
-            # enregistre le modèle dans le run, sans appeler Unity Catalog.
+            # En local et dans pytest :
+            # enregistre seulement le modèle dans le run MLflow.
             model_info = mlflow.sklearn.log_model(
                 sk_model=model,
                 name="model",
@@ -127,5 +126,27 @@ def train_model() -> dict[str, float]:
     return metrics
 
 
+def main() -> None:
+    # Lire les paramètres transmis à la commande train-energy-model.
+    parser = argparse.ArgumentParser(
+        description="Train the energy consumption forecasting model.",
+    )
+
+    parser.add_argument(
+        "--register-model-in-uc",
+        default="false",
+        choices=("true", "false"),
+        help="Register the trained model in Unity Catalog.",
+    )
+
+    arguments = parser.parse_args()
+
+    register_model_in_uc = arguments.register_model_in_uc == "true"
+
+    train_model(
+        register_model_in_uc=register_model_in_uc,
+    )
+
+
 if __name__ == "__main__":
-    train_model()
+    main()
