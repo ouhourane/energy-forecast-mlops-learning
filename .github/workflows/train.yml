@@ -1,0 +1,22 @@
+name: Train model
+
+on:
+  workflow_dispatch:
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Lancer le Job d'entraînement
+        run: databricks bundle run energy_forecast_training -t dev
