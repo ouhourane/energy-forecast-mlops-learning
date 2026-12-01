@@ -42,9 +42,7 @@ def train_model() -> dict[str, float]:
 
     # Par défaut, les tests locaux n'enregistrent pas dans Unity Catalog.
     # Dans le Job Databricks, cette variable devra avoir la valeur "true".
-    register_model_in_uc = (
-        os.getenv("REGISTER_MODEL_IN_UC", "false").strip().lower() == "true"
-    )
+    register_model_in_uc = os.getenv("DATABRICKS_RUNTIME_VERSION") is not None
 
     mlflow.set_experiment(experiment_name)
 
