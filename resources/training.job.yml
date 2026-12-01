@@ -9,6 +9,9 @@ resources:
           python_wheel_task:
             package_name: energy_forecast_mlops_learning
             entry_point: train-energy-model
+            parameters:
+              - "--register-model-in-uc"
+              - "true"
 
           environment_key: default
 
