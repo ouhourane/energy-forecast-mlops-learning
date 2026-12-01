@@ -18,5 +18,3 @@ resources:
             environment_version: "4"
             dependencies:
               - ../dist/*.whl
-            environment_variables:
-              REGISTER_MODEL_IN_UC: "true"
