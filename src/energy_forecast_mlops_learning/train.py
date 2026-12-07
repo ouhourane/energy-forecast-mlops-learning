@@ -76,7 +76,13 @@ def train_model(
 
         # 8. Enregistrer les métriques dans MLflow
         mlflow.log_metrics(metrics)
+        # Enregistrer les variables d'entraînement
+        # comme référence pour le Data Drift.
 
+        mlflow.log_table(
+            data=X_train.reset_index(drop=True),
+            artifact_file="training_reference.json",
+        )
         # 9. Créer un exemple d'entrée du modèle
         input_example = X_test.head(5).copy()
         output_example = model.predict(input_example)
