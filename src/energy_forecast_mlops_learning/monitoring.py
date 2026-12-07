@@ -1,11 +1,10 @@
 """Monitoring of energy-consumption predictions."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 import pandas as pd
 from pyspark.sql import SparkSession
-
 
 PREDICTIONS_TABLE = "mlops_dev.energy_forecast.predictions"
 
@@ -77,7 +76,7 @@ def calculate_monitoring_metrics(
     )
 
     return {
-        "number_of_predictions": int(len(data)),
+        "number_of_predictions": len(data),
         "bias": bias,
         "mae": mae,
         "rmse": rmse,
@@ -155,7 +154,7 @@ def main() -> None:
     monitoring_result = pd.DataFrame(
         [
             {
-                "monitoring_timestamp": datetime.now(timezone.utc),
+                "monitoring_timestamp": datetime.now(UTC),
                 "prediction_run_id": prediction_run_id,
                 "model_name": model_name,
                 "model_alias": model_alias,
