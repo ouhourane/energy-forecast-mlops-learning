@@ -19,4 +19,4 @@ jobs:
         uses: databricks/setup-cli@main
 
       - name: Lancer le Job d'entraînement
-        run: databricks bundle run energy_forecast_training -t dev
+        run: databricks bundle run energy_forecast_workflow -t dev
