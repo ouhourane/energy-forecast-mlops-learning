@@ -1,9 +1,10 @@
 resources:
   jobs:
-    energy_forecast_training:
-      name: ${bundle.target}-energy-forecast-training
+    energy_forecast_workflow:
+      name: ${bundle.target}-energy-forecast-workflow
 
       tasks:
+        # Étape 1 : entraîner et enregistrer une nouvelle version
         - task_key: train_model
 
           python_wheel_task:
@@ -14,6 +15,49 @@ resources:
               - "true"
 
           environment_key: default
+
+        # Étape 2 : évaluer la nouvelle version
+        - task_key: evaluate_model
+
+          depends_on:
+            - task_key: train_model
+
+          run_if: ALL_SUCCESS
+
+          python_wheel_task:
+            package_name: energy_forecast_mlops_learning
+            entry_point: evaluate-energy-model
+
+          environment_key: default
+
+        # Étape 3 : lancer les prédictions si l’évaluation réussit
+        - task_key: predict_consumption
+
+          depends_on:
+            - task_key: evaluate_model
+
+          run_if: ALL_SUCCESS
+
+          python_wheel_task:
+            package_name: energy_forecast_mlops_learning
+            entry_point: predict-energy-consumption
+
+          environment_key: default
+
+      # Étape 4 : surveiller la qualité des prédictions
+        - task_key: monitor_predictions
+
+          depends_on:
+            - task_key: predict_consumption
+
+          run_if: ALL_SUCCESS
+
+          python_wheel_task:
+            package_name: energy_forecast_mlops_learning
+            entry_point: monitor
+
+          environment_key: default
+
 
       environments:
         - environment_key: default
