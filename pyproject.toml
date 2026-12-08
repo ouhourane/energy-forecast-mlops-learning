@@ -20,6 +20,7 @@ train-energy-model = "energy_forecast_mlops_learning.train:main"
 evaluate-energy-model = "energy_forecast_mlops_learning.evaluate:main"
 predict-energy-consumption = "energy_forecast_mlops_learning.predict:main"
 monitor = "energy_forecast_mlops_learning.monitoring:main"
+monitor_data_drift = "energy_forecast_mlops_learning.drift:main"
 
 [build-system]
 requires = ["uv_build>=0.11.15,<0.12.0"]
