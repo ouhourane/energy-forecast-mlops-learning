@@ -64,7 +64,7 @@ resources:
           run_if: ALL_SUCCESS
           python_wheel_task:
             package_name: energy_forecast_mlops_learning
-            entry_point: monitor-data-drift
+            entry_point: monitor_data_drift
           environment_key: default
 
       environments:
