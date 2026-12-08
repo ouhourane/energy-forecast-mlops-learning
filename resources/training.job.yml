@@ -57,7 +57,15 @@ resources:
             entry_point: monitor
 
           environment_key: default
-
+      # Étape 5 : surveiller la dérive des données
+        - task_key: monitor_data_drift
+          depends_on:
+            - task_key: predict_consumption
+          run_if: ALL_SUCCESS
+          python_wheel_task:
+            package_name: energy_forecast_mlops_learning
+            entry_point: monitor-data-drift
+          environment_key: default
 
       environments:
         - environment_key: default

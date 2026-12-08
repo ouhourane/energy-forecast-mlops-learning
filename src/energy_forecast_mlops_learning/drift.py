@@ -1,7 +1,16 @@
 """Data drift detection using Population Stability Index."""
+"""Data drift detection using Population Stability Index."""
 
+import mlflow
 import numpy as np
 import pandas as pd
+from mlflow import MlflowClient
+
+MODEL_NAME = "mlops_dev.energy_forecast.consumption_model"
+
+MODEL_ALIAS = "champion"
+
+INPUT_TABLE = "mlops_dev.energy_forecast.prediction_input"
 
 
 def calculate_psi(
@@ -86,3 +95,87 @@ def calculate_psi(
     )
 
     return float(psi)
+
+def load_training_reference() -> tuple[pd.DataFrame, str]:
+    """Load training features for the Champion model."""
+
+    mlflow.set_registry_uri("databricks-uc")
+
+    client = MlflowClient()
+
+    champion = client.get_model_version_by_alias(
+        name=MODEL_NAME,
+        alias=MODEL_ALIAS,
+    )
+
+    print(f"Champion version: {champion.version}")
+    print(f"Training run ID: {champion.run_id}")
+
+    artifact_uri = (
+        f"runs:/{champion.run_id}/training_reference.json"
+    )
+
+    reference_json = mlflow.artifacts.load_dict(
+        artifact_uri
+    )
+
+    reference_data = pd.DataFrame(
+        reference_json["data"],
+        columns=reference_json["columns"],
+    )
+
+    return reference_data, str(champion.version)
+
+
+def calculate_temperature_drift(
+    reference_data: pd.DataFrame,
+    current_data: pd.DataFrame,
+) -> float:
+    """Calculate temperature PSI."""
+
+    psi = calculate_psi(
+        reference=reference_data["temperature_c"],
+        current=current_data["temperature_c"],
+    )
+
+    return psi
+
+
+def main() -> None:
+    """Execute data drift monitoring in Databricks."""
+
+    from pyspark.sql import SparkSession
+
+    spark = SparkSession.builder.getOrCreate()
+
+    # 1. Charger la référence du modèle Champion
+    reference_data, model_version = load_training_reference()
+
+    # 2. Charger les nouvelles données
+    current_data = spark.table(
+        INPUT_TABLE
+    ).toPandas()
+
+    if current_data.empty:
+        raise ValueError(
+            "Prediction input table contains no observations"
+        )
+
+    # 3. Calculer le PSI
+    psi = calculate_temperature_drift(
+        reference_data=reference_data,
+        current_data=current_data,
+    )
+
+    # 4. Afficher les résultats
+    print(f"Model version: {model_version}")
+
+    print(f"Reference observations: {len(reference_data)}")
+
+    print(f"Current observations: {len(current_data)}")
+
+    print(f"Temperature PSI: {psi:.4f}")
+
+
+if __name__ == "__main__":
+    main()
